@@ -20,6 +20,13 @@ type CreateGameRequest struct {
 	Format   game.GameFormat `json:"format"`
 }
 
+type UpdateGameRequest struct {
+	HomeTeam      *game.Team       `json:"homeTeam,omitempty"`
+	AwayTeam      *game.Team       `json:"awayTeam,omitempty"`
+	CurrentPeriod *int             `json:"currentPeriod,omitempty"`
+	Status        *game.GameStatus `json:"status,omitempty"`
+}
+
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/games", h.createGame)
 	mux.HandleFunc("GET /api/games/{id}", h.getGame)
@@ -68,8 +75,44 @@ func (h *Handler) getGame(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) updateGame(w http.ResponseWriter, r *http.Request) {
-	// TODO: implement
-	w.WriteHeader(http.StatusNotImplemented)
+	id := r.PathValue("id")
+	g, ok := h.store.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "game not found")
+		return
+	}
+
+	var req UpdateGameRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	// Apply updates
+	if req.HomeTeam != nil {
+		if len(req.HomeTeam.Name) > 30 {
+			req.HomeTeam.Name = req.HomeTeam.Name[:30]
+		}
+		g.HomeTeam.Name = req.HomeTeam.Name
+		g.HomeTeam.Color = req.HomeTeam.Color
+		// Don't update score through this endpoint
+	}
+	if req.AwayTeam != nil {
+		if len(req.AwayTeam.Name) > 30 {
+			req.AwayTeam.Name = req.AwayTeam.Name[:30]
+		}
+		g.AwayTeam.Name = req.AwayTeam.Name
+		g.AwayTeam.Color = req.AwayTeam.Color
+	}
+	if req.CurrentPeriod != nil && *req.CurrentPeriod >= 1 {
+		g.CurrentPeriod = *req.CurrentPeriod
+	}
+	if req.Status != nil {
+		g.Status = *req.Status
+	}
+
+	updated, _ := h.store.Update(g)
+	writeJSON(w, http.StatusOK, updated)
 }
 
 func (h *Handler) updateScore(w http.ResponseWriter, r *http.Request) {

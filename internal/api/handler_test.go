@@ -90,3 +90,64 @@ func TestGetGameNotFound(t *testing.T) {
 		t.Errorf("expected 404, got %d", rec.Code)
 	}
 }
+
+func TestUpdateGame(t *testing.T) {
+	store := game.NewStore()
+	handler := NewHandler(store)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	home := game.Team{Name: "Home", Color: "#F00", Score: 0}
+	away := game.Team{Name: "Away", Color: "#00F", Score: 0}
+	created := store.Create(home, away, game.FormatHalves)
+
+	body := `{"homeTeam": {"name": "New Home", "color": "#0F0", "score": 0}, "currentPeriod": 2}`
+	req := httptest.NewRequest("PATCH", "/api/games/"+created.ID, bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	var resp game.Game
+	json.NewDecoder(rec.Body).Decode(&resp)
+
+	if resp.HomeTeam.Name != "New Home" {
+		t.Errorf("expected New Home, got %s", resp.HomeTeam.Name)
+	}
+	if resp.CurrentPeriod != 2 {
+		t.Errorf("expected period 2, got %d", resp.CurrentPeriod)
+	}
+}
+
+func TestFinalizeGame(t *testing.T) {
+	store := game.NewStore()
+	handler := NewHandler(store)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	home := game.Team{Name: "Home", Color: "#F00", Score: 0}
+	away := game.Team{Name: "Away", Color: "#00F", Score: 0}
+	created := store.Create(home, away, game.FormatHalves)
+
+	body := `{"status": "final"}`
+	req := httptest.NewRequest("PATCH", "/api/games/"+created.ID, bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", rec.Code)
+	}
+
+	var resp game.Game
+	json.NewDecoder(rec.Body).Decode(&resp)
+
+	if resp.Status != game.StatusFinal {
+		t.Errorf("expected final status, got %s", resp.Status)
+	}
+}
