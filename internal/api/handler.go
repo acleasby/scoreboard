@@ -14,6 +14,12 @@ func NewHandler(store *game.Store) *Handler {
 	return &Handler{store: store}
 }
 
+type CreateGameRequest struct {
+	HomeTeam game.Team       `json:"homeTeam"`
+	AwayTeam game.Team       `json:"awayTeam"`
+	Format   game.GameFormat `json:"format"`
+}
+
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/games", h.createGame)
 	mux.HandleFunc("GET /api/games/{id}", h.getGame)
@@ -23,8 +29,32 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 }
 
 func (h *Handler) createGame(w http.ResponseWriter, r *http.Request) {
-	// TODO: implement
-	w.WriteHeader(http.StatusNotImplemented)
+	var req CreateGameRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	// Validate team names
+	if req.HomeTeam.Name == "" || req.AwayTeam.Name == "" {
+		writeError(w, http.StatusBadRequest, "team names are required")
+		return
+	}
+
+	// Truncate names to 30 chars
+	if len(req.HomeTeam.Name) > 30 {
+		req.HomeTeam.Name = req.HomeTeam.Name[:30]
+	}
+	if len(req.AwayTeam.Name) > 30 {
+		req.AwayTeam.Name = req.AwayTeam.Name[:30]
+	}
+
+	// Initialize scores to 0
+	req.HomeTeam.Score = 0
+	req.AwayTeam.Score = 0
+
+	g := h.store.Create(req.HomeTeam, req.AwayTeam, req.Format)
+	writeJSON(w, http.StatusCreated, g)
 }
 
 func (h *Handler) getGame(w http.ResponseWriter, r *http.Request) {
