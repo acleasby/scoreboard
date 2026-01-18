@@ -6,11 +6,15 @@ import (
 	"net/http"
 	"scoreboard/internal/api"
 	"scoreboard/internal/game"
+	"scoreboard/internal/sse"
 )
 
 func main() {
 	store := game.NewStore()
-	handler := api.NewHandler(store)
+	broker := sse.NewBroker()
+	go broker.Run()
+
+	handler := api.NewHandler(store, broker)
 
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)

@@ -6,12 +6,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"scoreboard/internal/game"
+	"scoreboard/internal/sse"
 	"testing"
 )
 
 func TestCreateGame(t *testing.T) {
 	store := game.NewStore()
-	handler := NewHandler(store)
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
@@ -49,7 +52,9 @@ func TestCreateGame(t *testing.T) {
 
 func TestGetGame(t *testing.T) {
 	store := game.NewStore()
-	handler := NewHandler(store)
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
@@ -77,7 +82,9 @@ func TestGetGame(t *testing.T) {
 
 func TestGetGameNotFound(t *testing.T) {
 	store := game.NewStore()
-	handler := NewHandler(store)
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
@@ -93,7 +100,9 @@ func TestGetGameNotFound(t *testing.T) {
 
 func TestUpdateGame(t *testing.T) {
 	store := game.NewStore()
-	handler := NewHandler(store)
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
@@ -125,7 +134,9 @@ func TestUpdateGame(t *testing.T) {
 
 func TestFinalizeGame(t *testing.T) {
 	store := game.NewStore()
-	handler := NewHandler(store)
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
@@ -154,7 +165,9 @@ func TestFinalizeGame(t *testing.T) {
 
 func TestUpdateScore(t *testing.T) {
 	store := game.NewStore()
-	handler := NewHandler(store)
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
@@ -184,7 +197,9 @@ func TestUpdateScore(t *testing.T) {
 
 func TestUpdateScoreCannotGoBelowZero(t *testing.T) {
 	store := game.NewStore()
-	handler := NewHandler(store)
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
@@ -209,7 +224,9 @@ func TestUpdateScoreCannotGoBelowZero(t *testing.T) {
 
 func TestUpdateScoreFinalizedGame(t *testing.T) {
 	store := game.NewStore()
-	handler := NewHandler(store)
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 

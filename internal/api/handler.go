@@ -4,14 +4,22 @@ import (
 	"encoding/json"
 	"net/http"
 	"scoreboard/internal/game"
+	"scoreboard/internal/sse"
+	"time"
 )
 
 type Handler struct {
-	store *game.Store
+	store  *game.Store
+	broker *sse.Broker
 }
 
-func NewHandler(store *game.Store) *Handler {
-	return &Handler{store: store}
+func NewHandler(store *game.Store, broker *sse.Broker) *Handler {
+	return &Handler{store: store, broker: broker}
+}
+
+func (h *Handler) broadcastUpdate(g *game.Game) {
+	data, _ := json.Marshal(g)
+	h.broker.Broadcast(g.ID, data)
 }
 
 type CreateGameRequest struct {
@@ -66,6 +74,7 @@ func (h *Handler) createGame(w http.ResponseWriter, r *http.Request) {
 	req.AwayTeam.Score = 0
 
 	g := h.store.Create(req.HomeTeam, req.AwayTeam, req.Format)
+	h.broadcastUpdate(g)
 	writeJSON(w, http.StatusCreated, g)
 }
 
@@ -117,6 +126,7 @@ func (h *Handler) updateGame(w http.ResponseWriter, r *http.Request) {
 	}
 
 	updated, _ := h.store.Update(g)
+	h.broadcastUpdate(updated)
 	writeJSON(w, http.StatusOK, updated)
 }
 
@@ -156,12 +166,64 @@ func (h *Handler) updateScore(w http.ResponseWriter, r *http.Request) {
 	}
 
 	updated, _ := h.store.Update(g)
+	h.broadcastUpdate(updated)
 	writeJSON(w, http.StatusOK, updated)
 }
 
 func (h *Handler) streamEvents(w http.ResponseWriter, r *http.Request) {
-	// TODO: implement
-	w.WriteHeader(http.StatusNotImplemented)
+	id := r.PathValue("id")
+	_, ok := h.store.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "game not found")
+		return
+	}
+
+	// Set SSE headers
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "SSE not supported", http.StatusInternalServerError)
+		return
+	}
+
+	// Subscribe to updates
+	ch := h.broker.Subscribe(id)
+	defer h.broker.Unsubscribe(id, ch)
+
+	// Send initial state
+	if g, ok := h.store.Get(id); ok {
+		data, _ := json.Marshal(g)
+		w.Write([]byte("event: update\n"))
+		w.Write([]byte("data: "))
+		w.Write(data)
+		w.Write([]byte("\n\n"))
+		flusher.Flush()
+	}
+
+	// Set up ping ticker
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case data := <-ch:
+			w.Write([]byte("event: update\n"))
+			w.Write([]byte("data: "))
+			w.Write(data)
+			w.Write([]byte("\n\n"))
+			flusher.Flush()
+		case <-ticker.C:
+			w.Write([]byte("event: ping\n"))
+			w.Write([]byte("data: {}\n\n"))
+			flusher.Flush()
+		}
+	}
 }
 
 func writeJSON(w http.ResponseWriter, status int, data interface{}) {
