@@ -151,3 +151,84 @@ func TestFinalizeGame(t *testing.T) {
 		t.Errorf("expected final status, got %s", resp.Status)
 	}
 }
+
+func TestUpdateScore(t *testing.T) {
+	store := game.NewStore()
+	handler := NewHandler(store)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	home := game.Team{Name: "Home", Color: "#F00", Score: 0}
+	away := game.Team{Name: "Away", Color: "#00F", Score: 0}
+	created := store.Create(home, away, game.FormatHalves)
+
+	// Increment home score
+	body := `{"team": "home", "delta": 1}`
+	req := httptest.NewRequest("POST", "/api/games/"+created.ID+"/score", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	var resp game.Game
+	json.NewDecoder(rec.Body).Decode(&resp)
+
+	if resp.HomeTeam.Score != 1 {
+		t.Errorf("expected home score 1, got %d", resp.HomeTeam.Score)
+	}
+}
+
+func TestUpdateScoreCannotGoBelowZero(t *testing.T) {
+	store := game.NewStore()
+	handler := NewHandler(store)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	home := game.Team{Name: "Home", Color: "#F00", Score: 0}
+	away := game.Team{Name: "Away", Color: "#00F", Score: 0}
+	created := store.Create(home, away, game.FormatHalves)
+
+	body := `{"team": "home", "delta": -1}`
+	req := httptest.NewRequest("POST", "/api/games/"+created.ID+"/score", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+
+	mux.ServeHTTP(rec, req)
+
+	var resp game.Game
+	json.NewDecoder(rec.Body).Decode(&resp)
+
+	if resp.HomeTeam.Score != 0 {
+		t.Errorf("expected score to stay 0, got %d", resp.HomeTeam.Score)
+	}
+}
+
+func TestUpdateScoreFinalizedGame(t *testing.T) {
+	store := game.NewStore()
+	handler := NewHandler(store)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	home := game.Team{Name: "Home", Color: "#F00", Score: 0}
+	away := game.Team{Name: "Away", Color: "#00F", Score: 0}
+	created := store.Create(home, away, game.FormatHalves)
+
+	// Finalize game
+	created.Status = game.StatusFinal
+	store.Update(created)
+
+	body := `{"team": "home", "delta": 1}`
+	req := httptest.NewRequest("POST", "/api/games/"+created.ID+"/score", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("expected 400, got %d", rec.Code)
+	}
+}

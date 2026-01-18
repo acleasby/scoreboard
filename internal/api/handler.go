@@ -27,6 +27,11 @@ type UpdateGameRequest struct {
 	Status        *game.GameStatus `json:"status,omitempty"`
 }
 
+type UpdateScoreRequest struct {
+	Team  string `json:"team"`  // "home" or "away"
+	Delta int    `json:"delta"` // 1 or -1
+}
+
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/games", h.createGame)
 	mux.HandleFunc("GET /api/games/{id}", h.getGame)
@@ -116,8 +121,42 @@ func (h *Handler) updateGame(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) updateScore(w http.ResponseWriter, r *http.Request) {
-	// TODO: implement
-	w.WriteHeader(http.StatusNotImplemented)
+	id := r.PathValue("id")
+	g, ok := h.store.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "game not found")
+		return
+	}
+
+	if g.Status == game.StatusFinal {
+		writeError(w, http.StatusBadRequest, "cannot update score of finalized game")
+		return
+	}
+
+	var req UpdateScoreRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	switch req.Team {
+	case "home":
+		newScore := g.HomeTeam.Score + req.Delta
+		if newScore >= 0 {
+			g.HomeTeam.Score = newScore
+		}
+	case "away":
+		newScore := g.AwayTeam.Score + req.Delta
+		if newScore >= 0 {
+			g.AwayTeam.Score = newScore
+		}
+	default:
+		writeError(w, http.StatusBadRequest, "team must be 'home' or 'away'")
+		return
+	}
+
+	updated, _ := h.store.Update(g)
+	writeJSON(w, http.StatusOK, updated)
 }
 
 func (h *Handler) streamEvents(w http.ResponseWriter, r *http.Request) {
