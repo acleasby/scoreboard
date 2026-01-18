@@ -58,8 +58,13 @@ func (h *Handler) createGame(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) getGame(w http.ResponseWriter, r *http.Request) {
-	// TODO: implement
-	w.WriteHeader(http.StatusNotImplemented)
+	id := r.PathValue("id")
+	g, ok := h.store.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "game not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, g)
 }
 
 func (h *Handler) updateGame(w http.ResponseWriter, r *http.Request) {

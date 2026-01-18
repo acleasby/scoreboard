@@ -46,3 +46,47 @@ func TestCreateGame(t *testing.T) {
 		t.Errorf("expected active status, got %s", resp.Status)
 	}
 }
+
+func TestGetGame(t *testing.T) {
+	store := game.NewStore()
+	handler := NewHandler(store)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	// Create a game first
+	home := game.Team{Name: "Home", Color: "#F00", Score: 0}
+	away := game.Team{Name: "Away", Color: "#00F", Score: 0}
+	created := store.Create(home, away, game.FormatHalves)
+
+	req := httptest.NewRequest("GET", "/api/games/"+created.ID, nil)
+	rec := httptest.NewRecorder()
+
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", rec.Code)
+	}
+
+	var resp game.Game
+	json.NewDecoder(rec.Body).Decode(&resp)
+
+	if resp.ID != created.ID {
+		t.Errorf("expected ID %s, got %s", created.ID, resp.ID)
+	}
+}
+
+func TestGetGameNotFound(t *testing.T) {
+	store := game.NewStore()
+	handler := NewHandler(store)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	req := httptest.NewRequest("GET", "/api/games/notfound", nil)
+	rec := httptest.NewRecorder()
+
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("expected 404, got %d", rec.Code)
+	}
+}
