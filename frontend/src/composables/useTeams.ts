@@ -26,6 +26,9 @@ export function useTeams() {
   }
 
   function saveTeam(name: string, color: string): void {
+    const lower = name.trim().toLowerCase()
+    if (lower === 'home' || lower === 'away') return
+
     const teams = loadTeams()
     const idx = teams.findIndex(t => t.name.toLowerCase() === name.toLowerCase())
     if (idx !== -1) {
