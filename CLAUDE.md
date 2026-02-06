@@ -74,6 +74,7 @@ GET    /api/games/{id}/events - SSE subscription
 - SSE reconnects automatically; on reconnect, client fetches full state via REST
 - Frontend embedded in Go binary via `//go:embed frontend/dist/*`
 - SPA routing handled by serving index.html for non-file paths
+- QR code sharing: button in game status bar generates a QR code of the game URL via `qrcode` library, displayed in a modal overlay
 
 ### Game Formats
 Halves, Quarters, Periods (hockey), Innings, Sets, or None. Period display logic in `PeriodDisplay.vue`.
