@@ -38,6 +38,16 @@
               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
             </svg>
           </button>
+          <button class="refresh-btn" @click="showQr = true" title="Share QR Code">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="2" width="8" height="8" rx="1"/>
+              <rect x="14" y="2" width="8" height="8" rx="1"/>
+              <rect x="2" y="14" width="8" height="8" rx="1"/>
+              <rect x="14" y="14" width="4" height="4" rx="0.5"/>
+              <line x1="22" y1="14" x2="22" y2="18"/>
+              <line x1="18" y1="22" x2="22" y2="22"/>
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -60,13 +70,22 @@
         @finalize="finalizeGame"
         @reopen="reopenGame"
       />
+
+      <!-- QR Code Overlay -->
+      <div v-if="showQr" class="qr-overlay" @click.self="showQr = false">
+        <div class="qr-panel">
+          <button class="qr-close-btn" @click="showQr = false">X</button>
+          <img v-if="qrDataUrl" :src="qrDataUrl" alt="QR Code" class="qr-image" />
+        </div>
+      </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import QRCode from 'qrcode'
 import TeamScore from '../components/TeamScore.vue'
 import PeriodDisplay from '../components/PeriodDisplay.vue'
 import SettingsPanel from '../components/SettingsPanel.vue'
@@ -95,6 +114,15 @@ const { isOwner: checkOwner } = useOwnership()
 const isOwner = computed(() => checkOwner(gameId.value))
 
 const showSettings = ref(false)
+const showQr = ref(false)
+const qrDataUrl = ref('')
+
+watch(showQr, async (visible) => {
+  if (visible && !qrDataUrl.value) {
+    const url = window.location.href
+    qrDataUrl.value = await QRCode.toDataURL(url, { width: 256, margin: 2 })
+  }
+})
 </script>
 
 <style scoped>
@@ -168,5 +196,42 @@ const showSettings = ref(false)
 
 .refresh-btn:hover {
   background: rgba(0, 0, 0, 0.1);
+}
+
+.qr-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.qr-panel {
+  background: white;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-close-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  cursor: pointer;
+  color: #666;
+}
+
+.qr-image {
+  display: block;
+  width: 256px;
+  height: 256px;
 }
 </style>
