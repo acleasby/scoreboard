@@ -63,7 +63,7 @@ GET    /api/games/{id}/events - SSE subscription
 ```
 
 ### Frontend Structure (`frontend/src/`)
-- **composables/**: `useGame` (state + SSE), `useOwnership` (localStorage tracking)
+- **composables/**: `useGame` (state + SSE), `useOwnership` (localStorage tracking), `useTeams` (saved teams in localStorage)
 - **components/**: `TeamScore`, `PeriodDisplay`, `SettingsPanel`
 - **views/**: `HomeView` (create game), `GameView` (scoreboard), `NotFoundView`
 - **api/client.ts**: REST + SSE client functions
@@ -71,6 +71,7 @@ GET    /api/games/{id}/events - SSE subscription
 
 ### Key Patterns
 - Ownership tracked in localStorage (`scoreboard_owned_games` key)
+- Saved teams stored in localStorage (`scoreboard_saved_teams` key); max 5 teams with LRU eviction, shown as selectable chips on game creation
 - SSE reconnects automatically; on reconnect, client fetches full state via REST
 - Frontend embedded in Go binary via `//go:embed frontend/dist/*`
 - SPA routing handled by serving index.html for non-file paths
