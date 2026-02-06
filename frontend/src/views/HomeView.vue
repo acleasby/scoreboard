@@ -7,6 +7,17 @@
       <div class="team-inputs">
         <div class="team-input">
           <label>Away Team</label>
+          <div class="saved-teams" v-if="savedTeams.length">
+            <button
+              v-for="team in savedTeams"
+              :key="team.name"
+              class="team-chip"
+              @click="awayName = team.name; awayColor = team.color"
+            >
+              <span class="chip-dot" :style="{ backgroundColor: team.color }" />
+              {{ team.name }}
+            </button>
+          </div>
           <input v-model="awayName" placeholder="Team name" maxlength="30" />
           <div class="color-picker">
             <button
@@ -23,6 +34,17 @@
 
         <div class="team-input">
           <label>Home Team</label>
+          <div class="saved-teams" v-if="savedTeams.length">
+            <button
+              v-for="team in savedTeams"
+              :key="team.name"
+              class="team-chip"
+              @click="homeName = team.name; homeColor = team.color"
+            >
+              <span class="chip-dot" :style="{ backgroundColor: team.color }" />
+              {{ team.name }}
+            </button>
+          </div>
           <input v-model="homeName" placeholder="Team name" maxlength="30" />
           <div class="color-picker">
             <button
@@ -66,10 +88,14 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { createGame } from '../api/client'
 import { useOwnership } from '../composables/useOwnership'
+import { useTeams } from '../composables/useTeams'
 import type { GameFormat } from '../types/game'
 
 const router = useRouter()
 const { addOwnedGame } = useOwnership()
+const { getSavedTeams, saveTeam } = useTeams()
+
+const savedTeams = ref(getSavedTeams())
 
 const colors = [
   { name: 'Red', value: '#E63946' },
@@ -108,6 +134,8 @@ async function handleCreateGame() {
     })
 
     addOwnedGame(game.id)
+    saveTeam(awayName.value.trim(), awayColor.value)
+    saveTeam(homeName.value.trim(), homeColor.value)
     router.push(`/game/${game.id}`)
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Failed to create game'
@@ -167,6 +195,36 @@ h1 {
   border: 1px solid #ddd;
   border-radius: 0.5rem;
   font-size: 1rem;
+}
+
+.saved-teams {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.team-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid #ddd;
+  border-radius: 1rem;
+  background: #f8f8f8;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.team-chip:hover {
+  background: #eee;
+  border-color: #bbb;
+}
+
+.chip-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .color-picker {
