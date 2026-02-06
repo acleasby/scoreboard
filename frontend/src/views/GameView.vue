@@ -48,6 +48,12 @@
               <line x1="18" y1="22" x2="22" y2="22"/>
             </svg>
           </button>
+          <button class="refresh-btn" @click="showExitConfirm = true" title="New Game">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -78,13 +84,24 @@
           <img v-if="qrDataUrl" :src="qrDataUrl" alt="QR Code" class="qr-image" />
         </div>
       </div>
+
+      <!-- Exit Confirm Overlay -->
+      <div v-if="showExitConfirm" class="qr-overlay" @click.self="showExitConfirm = false">
+        <div class="confirm-panel">
+          <p class="confirm-text">Leave this game and create a new one?</p>
+          <div class="confirm-actions">
+            <button class="confirm-btn cancel-btn" @click="showExitConfirm = false">Cancel</button>
+            <button class="confirm-btn new-game-btn" @click="router.push('/')">New Game</button>
+          </div>
+        </div>
+      </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import QRCode from 'qrcode'
 import TeamScore from '../components/TeamScore.vue'
 import PeriodDisplay from '../components/PeriodDisplay.vue'
@@ -93,6 +110,7 @@ import { useGame } from '../composables/useGame'
 import { useOwnership } from '../composables/useOwnership'
 
 const route = useRoute()
+const router = useRouter()
 const gameId = computed(() => route.params.id as string)
 
 const {
@@ -115,6 +133,7 @@ const isOwner = computed(() => checkOwner(gameId.value))
 
 const showSettings = ref(false)
 const showQr = ref(false)
+const showExitConfirm = ref(false)
 const qrDataUrl = ref('')
 
 watch(showQr, async (visible) => {
@@ -233,5 +252,53 @@ watch(showQr, async (visible) => {
   display: block;
   width: 256px;
   height: 256px;
+}
+
+.confirm-panel {
+  background: white;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.confirm-text {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #333;
+  text-align: center;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.confirm-btn {
+  padding: 0.5rem 1.25rem;
+  border-radius: 0.5rem;
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.cancel-btn {
+  background: #e0e0e0;
+  color: #333;
+}
+
+.cancel-btn:hover {
+  background: #d0d0d0;
+}
+
+.new-game-btn {
+  background: #1D74F5;
+  color: white;
+}
+
+.new-game-btn:hover {
+  background: #1560d4;
 }
 </style>
