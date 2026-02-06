@@ -82,6 +82,7 @@
         <div class="qr-panel">
           <button class="qr-close-btn" @click="showQr = false">X</button>
           <img v-if="qrDataUrl" :src="qrDataUrl" alt="QR Code" class="qr-image" />
+          <span class="qr-url">{{ gameUrl }}</span>
         </div>
       </div>
 
@@ -135,11 +136,12 @@ const showSettings = ref(false)
 const showQr = ref(false)
 const showExitConfirm = ref(false)
 const qrDataUrl = ref('')
+const gameUrl = ref('')
 
 watch(showQr, async (visible) => {
   if (visible && !qrDataUrl.value) {
-    const url = window.location.href
-    qrDataUrl.value = await QRCode.toDataURL(url, { width: 256, margin: 2 })
+    gameUrl.value = window.location.href
+    qrDataUrl.value = await QRCode.toDataURL(gameUrl.value, { width: 256, margin: 2 })
   }
 })
 </script>
@@ -233,8 +235,10 @@ watch(showQr, async (visible) => {
   padding: 1.5rem;
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.75rem;
 }
 
 .qr-close-btn {
@@ -252,6 +256,14 @@ watch(showQr, async (visible) => {
   display: block;
   width: 256px;
   height: 256px;
+}
+
+.qr-url {
+  font-size: 0.8rem;
+  color: #666;
+  word-break: break-all;
+  text-align: center;
+  max-width: 256px;
 }
 
 .confirm-panel {
