@@ -15,3 +15,7 @@ clean:
 # Build and run the server
 run: build
     ./scoreboard
+
+# Build Docker image
+docker:
+    docker build -t scoreboard .
