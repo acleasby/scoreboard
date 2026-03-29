@@ -81,7 +81,7 @@
       <template v-if="recentGames.length">
         <div class="games-divider">
           <span class="divider-line" />
-          <span class="divider-label">or join an ongoing game</span>
+          <span class="divider-label">recent games</span>
           <span class="divider-line" />
         </div>
 
