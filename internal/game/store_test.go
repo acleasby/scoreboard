@@ -2,6 +2,7 @@ package game
 
 import (
 	"testing"
+	"time"
 )
 
 func TestStoreCreateAndGet(t *testing.T) {
@@ -52,5 +53,71 @@ func TestStoreUpdate(t *testing.T) {
 	retrieved, _ := store.Get(game.ID)
 	if retrieved.HomeTeam.Score != 10 {
 		t.Errorf("expected persisted score 10, got %d", retrieved.HomeTeam.Score)
+	}
+}
+
+func TestStoreUpdateSetsUpdatedAt(t *testing.T) {
+	store := NewStore()
+	home := Team{Name: "Home", Color: "#F00", Score: 0}
+	away := Team{Name: "Away", Color: "#00F", Score: 0}
+	g := store.Create(home, away, FormatHalves)
+	original := g.UpdatedAt
+
+	time.Sleep(time.Millisecond)
+	g.HomeTeam.Score = 5
+	updated, ok := store.Update(g)
+
+	if !ok {
+		t.Fatal("expected update to succeed")
+	}
+	if !updated.UpdatedAt.After(original) {
+		t.Errorf("expected UpdatedAt to advance after update, got %v (was %v)", updated.UpdatedAt, original)
+	}
+}
+
+func TestStoreList(t *testing.T) {
+	store := NewStore()
+	home := Team{Name: "Home", Color: "#F00", Score: 0}
+	away := Team{Name: "Away", Color: "#00F", Score: 0}
+
+	g1 := store.Create(home, away, FormatHalves)
+	time.Sleep(time.Millisecond)
+	store.Create(home, away, FormatQuarters) // g2
+
+	// Update g1 to make it the most recently updated
+	time.Sleep(time.Millisecond)
+	g1.HomeTeam.Score = 1
+	store.Update(g1)
+
+	games := store.List(10)
+
+	if len(games) != 2 {
+		t.Fatalf("expected 2 games, got %d", len(games))
+	}
+	if games[0].ID != g1.ID {
+		t.Errorf("expected g1 first (most recently updated), got %s", games[0].ID)
+	}
+}
+
+func TestStoreListLimit(t *testing.T) {
+	store := NewStore()
+	home := Team{Name: "Home", Color: "#F00", Score: 0}
+	away := Team{Name: "Away", Color: "#00F", Score: 0}
+
+	for i := 0; i < 5; i++ {
+		store.Create(home, away, FormatHalves)
+	}
+
+	games := store.List(3)
+	if len(games) != 3 {
+		t.Errorf("expected 3 games, got %d", len(games))
+	}
+}
+
+func TestStoreListEmpty(t *testing.T) {
+	store := NewStore()
+	games := store.List(10)
+	if len(games) != 0 {
+		t.Errorf("expected empty list, got %d", len(games))
 	}
 }

@@ -1,7 +1,9 @@
 package game
 
 import (
+	"sort"
 	"sync"
+	"time"
 )
 
 type Store struct {
@@ -41,7 +43,25 @@ func (s *Store) Update(game *Game) (*Game, bool) {
 	if _, ok := s.games[game.ID]; !ok {
 		return nil, false
 	}
+	game.UpdatedAt = time.Now()
 	s.games[game.ID] = game
 	copy := *game
 	return &copy, true
+}
+
+func (s *Store) List(limit int) []Game {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	games := make([]Game, 0, len(s.games))
+	for _, g := range s.games {
+		copy := *g
+		games = append(games, copy)
+	}
+	sort.Slice(games, func(i, j int) bool {
+		return games[i].UpdatedAt.After(games[j].UpdatedAt)
+	})
+	if limit > 0 && len(games) > limit {
+		games = games[:limit]
+	}
+	return games
 }
