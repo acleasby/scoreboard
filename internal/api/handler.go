@@ -41,6 +41,7 @@ type UpdateScoreRequest struct {
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/games", h.listGames)
 	mux.HandleFunc("POST /api/games", h.createGame)
 	mux.HandleFunc("GET /api/games/{id}", h.getGame)
 	mux.HandleFunc("PATCH /api/games/{id}", h.updateGame)
@@ -224,6 +225,11 @@ func (h *Handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		}
 	}
+}
+
+func (h *Handler) listGames(w http.ResponseWriter, r *http.Request) {
+	games := h.store.List(10)
+	writeJSON(w, http.StatusOK, games)
 }
 
 func writeJSON(w http.ResponseWriter, status int, data interface{}) {

@@ -249,3 +249,56 @@ func TestUpdateScoreFinalizedGame(t *testing.T) {
 		t.Errorf("expected 400, got %d", rec.Code)
 	}
 }
+
+func TestListGames(t *testing.T) {
+	store := game.NewStore()
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	home := game.Team{Name: "Home", Color: "#F00", Score: 0}
+	away := game.Team{Name: "Away", Color: "#00F", Score: 0}
+	store.Create(home, away, game.FormatHalves)
+	store.Create(home, away, game.FormatQuarters)
+
+	req := httptest.NewRequest("GET", "/api/games", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	var resp []game.Game
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
+	if len(resp) != 2 {
+		t.Errorf("expected 2 games, got %d", len(resp))
+	}
+}
+
+func TestListGamesEmpty(t *testing.T) {
+	store := game.NewStore()
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	req := httptest.NewRequest("GET", "/api/games", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", rec.Code)
+	}
+
+	var resp []game.Game
+	json.NewDecoder(rec.Body).Decode(&resp)
+	if len(resp) != 0 {
+		t.Errorf("expected empty list, got %d", len(resp))
+	}
+}
