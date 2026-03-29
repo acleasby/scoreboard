@@ -77,6 +77,40 @@
       </button>
 
       <p class="error" v-if="error">{{ error }}</p>
+
+      <template v-if="recentGames.length">
+        <div class="games-divider">
+          <span class="divider-line" />
+          <span class="divider-label">or join an ongoing game</span>
+          <span class="divider-line" />
+        </div>
+
+        <div class="game-list">
+          <button
+            v-for="game in recentGames"
+            :key="game.id"
+            class="game-row"
+            @click="router.push(`/game/${game.id}`)"
+          >
+            <span class="game-row-left">
+              <span class="game-dot" :style="{ backgroundColor: game.awayTeam.color }" />
+              <strong>{{ game.awayTeam.name }}</strong>
+              <span class="vs">vs</span>
+              <strong>{{ game.homeTeam.name }}</strong>
+            </span>
+            <span class="game-row-right">
+              <span class="game-score">{{ game.awayTeam.score }} – {{ game.homeTeam.score }}</span>
+              <span class="game-meta" v-if="gameMeta(game)">{{ gameMeta(game) }}</span>
+              <span
+                class="game-status"
+                :class="game.status === 'active' ? 'status-live' : 'status-final'"
+              >
+                {{ game.status === 'active' ? 'Live' : 'Final' }}
+              </span>
+            </span>
+          </button>
+        </div>
+      </template>
     </div>
 
     <p v-else class="loading">Creating game...</p>
@@ -84,12 +118,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { createGame } from '../api/client'
+import { createGame, listGames } from '../api/client'
 import { useOwnership } from '../composables/useOwnership'
 import { useTeams } from '../composables/useTeams'
-import type { GameFormat } from '../types/game'
+import type { GameFormat, Game } from '../types/game'
 
 const router = useRouter()
 const { addOwnedGame } = useOwnership()
@@ -115,9 +149,18 @@ const homeColor = ref('#E63946')
 const format = ref<GameFormat>('quarters')
 const loading = ref(false)
 const error = ref<string | null>(null)
+const recentGames = ref<Game[]>([])
 
 const canCreate = computed(() => {
   return awayName.value.trim() && homeName.value.trim()
+})
+
+onMounted(async () => {
+  try {
+    recentGames.value = await listGames()
+  } catch {
+    // best-effort — silently ignore
+  }
 })
 
 async function handleCreateGame() {
@@ -141,6 +184,45 @@ async function handleCreateGame() {
     error.value = e instanceof Error ? e.message : 'Failed to create game'
     loading.value = false
   }
+}
+
+function periodLabel(game: Game): string {
+  const p = game.currentPeriod
+  switch (game.format) {
+    case 'halves':
+      if (p === 1) return '1st Half'
+      if (p === 2) return '2nd Half'
+      return `OT ${p - 2}`
+    case 'quarters':
+      if (p === 1) return '1st Qtr'
+      if (p === 2) return '2nd Qtr'
+      if (p === 3) return '3rd Qtr'
+      if (p === 4) return '4th Qtr'
+      return `OT ${p - 4}`
+    case 'periods':
+      if (p === 1) return '1st Period'
+      if (p === 2) return '2nd Period'
+      if (p === 3) return '3rd Period'
+      return `OT ${p - 3}`
+    case 'innings': {
+      const suffix = p === 1 ? 'st' : p === 2 ? 'nd' : p === 3 ? 'rd' : 'th'
+      return `${p}${suffix} Inning`
+    }
+    case 'sets':
+      return `Set ${p}`
+    default:
+      return ''
+  }
+}
+
+function gameMeta(game: Game): string {
+  const period = periodLabel(game)
+  const fmt = game.format !== 'none'
+    ? game.format.charAt(0).toUpperCase() + game.format.slice(1)
+    : ''
+  if (period && fmt) return `${period} · ${fmt}`
+  if (fmt) return fmt
+  return ''
 }
 </script>
 
@@ -296,5 +378,102 @@ h1 {
   .team-inputs {
     flex-direction: column;
   }
+}
+
+.games-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.divider-line {
+  flex: 1;
+  height: 1px;
+  background: #e5e5e5;
+}
+
+.divider-label {
+  font-size: 0.75rem;
+  color: #999;
+  white-space: nowrap;
+}
+
+.game-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.game-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.875rem;
+  background: #f8f8f8;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: #333;
+  text-align: left;
+  width: 100%;
+}
+
+.game-row:hover {
+  background: #f0f0f0;
+  border-color: #ccc;
+}
+
+.game-row-left {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.game-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.vs {
+  color: #aaa;
+}
+
+.game-row-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.game-score {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #111;
+  letter-spacing: 0.03em;
+}
+
+.game-meta {
+  color: #999;
+  font-size: 0.72rem;
+}
+
+.game-status {
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status-live {
+  background: rgba(42, 157, 143, 0.1);
+  color: #2A9D8F;
+}
+
+.status-final {
+  background: rgba(102, 102, 102, 0.1);
+  color: #888;
 }
 </style>
