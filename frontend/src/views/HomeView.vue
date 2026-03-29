@@ -87,25 +87,25 @@
 
         <div class="game-list">
           <button
-            v-for="game in recentGames"
-            :key="game.id"
+            v-for="row in recentGameRows"
+            :key="row.game.id"
             class="game-row"
-            @click="router.push(`/game/${game.id}`)"
+            @click="router.push(`/game/${row.game.id}`)"
           >
             <span class="game-row-left">
-              <span class="game-dot" :style="{ backgroundColor: game.awayTeam.color }" />
-              <strong>{{ game.awayTeam.name }}</strong>
+              <span class="game-dot" :style="{ backgroundColor: row.game.awayTeam.color }" />
+              <strong>{{ row.game.awayTeam.name }}</strong>
               <span class="vs">vs</span>
-              <strong>{{ game.homeTeam.name }}</strong>
+              <strong>{{ row.game.homeTeam.name }}</strong>
             </span>
             <span class="game-row-right">
-              <span class="game-score">{{ game.awayTeam.score }} – {{ game.homeTeam.score }}</span>
-              <span class="game-meta" v-if="gameMeta(game)">{{ gameMeta(game) }}</span>
+              <span class="game-score">{{ row.game.awayTeam.score }} – {{ row.game.homeTeam.score }}</span>
+              <span class="game-meta" v-if="row.meta">{{ row.meta }}</span>
               <span
                 class="game-status"
-                :class="game.status === 'active' ? 'status-live' : 'status-final'"
+                :class="row.game.status === 'active' ? 'status-live' : 'status-final'"
               >
-                {{ game.status === 'active' ? 'Live' : 'Final' }}
+                {{ row.game.status === 'active' ? 'Live' : 'Final' }}
               </span>
             </span>
           </button>
@@ -154,6 +154,10 @@ const recentGames = ref<Game[]>([])
 const canCreate = computed(() => {
   return awayName.value.trim() && homeName.value.trim()
 })
+
+const recentGameRows = computed(() =>
+  recentGames.value.map(g => ({ game: g, meta: gameMeta(g) }))
+)
 
 onMounted(async () => {
   try {
