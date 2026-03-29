@@ -24,6 +24,11 @@ export async function getGame(id: string): Promise<Game> {
   return handleResponse<Game>(response)
 }
 
+export async function listGames(): Promise<Game[]> {
+  const response = await fetch(`${API_BASE}/games`)
+  return handleResponse<Game[]>(response)
+}
+
 export async function updateGame(id: string, request: UpdateGameRequest): Promise<Game> {
   const response = await fetch(`${API_BASE}/games/${id}`, {
     method: 'PATCH',

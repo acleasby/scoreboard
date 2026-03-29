@@ -15,6 +15,7 @@ export interface Game {
   currentPeriod: number
   status: GameStatus
   createdAt: string
+  updatedAt: string
 }
 
 export interface CreateGameRequest {
