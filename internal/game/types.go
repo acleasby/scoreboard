@@ -39,6 +39,7 @@ type Game struct {
 	CurrentPeriod int        `json:"currentPeriod"`
 	Status        GameStatus `json:"status"`
 	CreatedAt     time.Time  `json:"createdAt"`
+	UpdatedAt     time.Time  `json:"updatedAt"`
 }
 
 func NewGame(home, away Team, format GameFormat) *Game {
@@ -46,6 +47,7 @@ func NewGame(home, away Team, format GameFormat) *Game {
 	if format == FormatNone {
 		period = 0
 	}
+	now := time.Now()
 	return &Game{
 		ID:            generateID(),
 		HomeTeam:      home,
@@ -53,7 +55,8 @@ func NewGame(home, away Team, format GameFormat) *Game {
 		Format:        format,
 		CurrentPeriod: period,
 		Status:        StatusActive,
-		CreatedAt:     time.Now(),
+		CreatedAt:     now,
+		UpdatedAt:     now,
 	}
 }
 
