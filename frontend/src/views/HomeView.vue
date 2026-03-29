@@ -220,13 +220,7 @@ function periodLabel(game: Game): string {
 }
 
 function gameMeta(game: Game): string {
-  const period = periodLabel(game)
-  const fmt = game.format !== 'none'
-    ? game.format.charAt(0).toUpperCase() + game.format.slice(1)
-    : ''
-  if (period && fmt) return `${period} · ${fmt}`
-  if (fmt) return fmt
-  return ''
+  return periodLabel(game)
 }
 </script>
 
