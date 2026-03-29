@@ -297,7 +297,9 @@ func TestListGamesEmpty(t *testing.T) {
 	}
 
 	var resp []game.Game
-	json.NewDecoder(rec.Body).Decode(&resp)
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
 	if len(resp) != 0 {
 		t.Errorf("expected empty list, got %d", len(resp))
 	}
