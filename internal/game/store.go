@@ -6,6 +6,8 @@ import (
 	"time"
 )
 
+const StaleGameAge = 10 * 24 * time.Hour
+
 type Store struct {
 	mu    sync.RWMutex
 	games map[string]*Game
@@ -49,7 +51,18 @@ func (s *Store) Update(game *Game) (*Game, bool) {
 	return &copy, true
 }
 
+func (s *Store) Prune(maxAge time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for id, g := range s.games {
+		if time.Since(g.UpdatedAt) > maxAge {
+			delete(s.games, id)
+		}
+	}
+}
+
 func (s *Store) List(limit int) []Game {
+	s.Prune(StaleGameAge)
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	games := make([]Game, 0, len(s.games))

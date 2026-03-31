@@ -121,3 +121,50 @@ func TestStoreListEmpty(t *testing.T) {
 		t.Errorf("expected empty list, got %d", len(games))
 	}
 }
+
+func TestListPrunesStaleGames(t *testing.T) {
+	store := NewStore()
+	home := Team{Name: "Home", Color: "#F00", Score: 0}
+	away := Team{Name: "Away", Color: "#00F", Score: 0}
+
+	g := store.Create(home, away, FormatHalves)
+	// Backdate UpdatedAt to 11 days ago (stale)
+	store.games[g.ID].UpdatedAt = time.Now().Add(-11 * 24 * time.Hour)
+
+	games := store.List(10)
+	if len(games) != 0 {
+		t.Errorf("expected stale game to be pruned, got %d games", len(games))
+	}
+}
+
+func TestListRetainsFreshGames(t *testing.T) {
+	store := NewStore()
+	home := Team{Name: "Home", Color: "#F00", Score: 0}
+	away := Team{Name: "Away", Color: "#00F", Score: 0}
+
+	store.Create(home, away, FormatHalves)
+
+	games := store.List(10)
+	if len(games) != 1 {
+		t.Errorf("expected fresh game to survive, got %d games", len(games))
+	}
+}
+
+func TestListPrunesMixedGames(t *testing.T) {
+	store := NewStore()
+	home := Team{Name: "Home", Color: "#F00", Score: 0}
+	away := Team{Name: "Away", Color: "#00F", Score: 0}
+
+	stale := store.Create(home, away, FormatHalves)
+	store.games[stale.ID].UpdatedAt = time.Now().Add(-11 * 24 * time.Hour)
+
+	fresh := store.Create(home, away, FormatQuarters)
+
+	games := store.List(10)
+	if len(games) != 1 {
+		t.Fatalf("expected 1 game, got %d", len(games))
+	}
+	if games[0].ID != fresh.ID {
+		t.Errorf("expected fresh game %s, got %s", fresh.ID, games[0].ID)
+	}
+}
