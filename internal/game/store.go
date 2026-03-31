@@ -51,16 +51,6 @@ func (s *Store) Update(game *Game) (*Game, bool) {
 	return &copy, true
 }
 
-func (s *Store) Prune(maxAge time.Duration) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for id, g := range s.games {
-		if time.Since(g.UpdatedAt) > maxAge {
-			delete(s.games, id)
-		}
-	}
-}
-
 func (s *Store) List(limit int) []Game {
 	s.mu.Lock()
 	defer s.mu.Unlock()
