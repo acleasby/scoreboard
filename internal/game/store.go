@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-const StaleGameAge = 10 * 24 * time.Hour
+const StaleGameAge = 10 * 24 * time.Hour // 10 days
 
 type Store struct {
 	mu    sync.RWMutex
@@ -62,9 +62,14 @@ func (s *Store) Prune(maxAge time.Duration) {
 }
 
 func (s *Store) List(limit int) []Game {
-	s.Prune(StaleGameAge)
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// Prune stale games before building the result
+	for id, g := range s.games {
+		if time.Since(g.UpdatedAt) > StaleGameAge {
+			delete(s.games, id)
+		}
+	}
 	games := make([]Game, 0, len(s.games))
 	for _, g := range s.games {
 		copy := *g
