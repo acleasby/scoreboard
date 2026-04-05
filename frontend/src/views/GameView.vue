@@ -19,6 +19,7 @@
         :is-owner="isOwner"
         :is-final="game.status === 'final'"
         :show-settings="true"
+        :score-unsynced="awayUnsynced"
         @increment="incrementScore('away')"
         @decrement="decrementScore('away')"
         @open-settings="showSettings = true"
@@ -32,6 +33,7 @@
         />
         <div class="status-bar">
           <span v-if="!connected" class="disconnected">Reconnecting...</span>
+          <span v-if="hasPending" class="pending-spinner"></span>
           <button class="refresh-btn" @click="refresh" title="Refresh">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M23 4v6h-6M1 20v-6h6"/>
@@ -61,6 +63,7 @@
         :team="game.homeTeam"
         :is-owner="isOwner"
         :is-final="game.status === 'final'"
+        :score-unsynced="homeUnsynced"
         @increment="incrementScore('home')"
         @decrement="decrementScore('home')"
       />
@@ -69,6 +72,7 @@
       <SettingsPanel
         v-if="showSettings && game"
         :game="game"
+        :disabled="hasPending"
         @close="showSettings = false"
         @update-team="updateTeam"
         @set-period="setPeriod"
@@ -96,6 +100,14 @@
           </div>
         </div>
       </div>
+
+      <!-- Error toast -->
+      <div v-if="toastMessage" class="toast">
+        <span>{{ toastMessage }}</span>
+        <button v-if="queuePaused" class="toast-retry" @click="retry(); toastMessage = null">
+          Retry
+        </button>
+      </div>
     </template>
   </div>
 </template>
@@ -114,11 +126,17 @@ const route = useRoute()
 const router = useRouter()
 const gameId = computed(() => route.params.id as string)
 
+const toastMessage = ref<string | null>(null)
+
 const {
   game,
   loading,
   error,
   connected,
+  hasPending,
+  homeUnsynced,
+  awayUnsynced,
+  queuePaused,
   incrementScore,
   decrementScore,
   updateTeam,
@@ -126,8 +144,18 @@ const {
   setPeriod,
   finalizeGame,
   reopenGame,
+  retry,
   refresh
-} = useGame(gameId.value)
+} = useGame(gameId.value, {
+  onError: (msg: string) => {
+    toastMessage.value = msg
+    // Score errors: queuePaused stays false — auto-dismiss after 3s
+    // Settings queue errors: queuePaused becomes true — toast persists with Retry
+    if (!queuePaused.value) {
+      setTimeout(() => { toastMessage.value = null }, 3000)
+    }
+  }
+})
 
 const { isOwner: checkOwner } = useOwnership()
 const isOwner = computed(() => checkOwner(gameId.value))
@@ -312,5 +340,52 @@ watch(showQr, async (visible) => {
 
 .new-game-btn:hover {
   background: #1560d4;
+}
+
+.pending-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid #ccc;
+  border-top-color: #555;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a1a1a;
+  color: white;
+  border-radius: 0.5rem;
+  padding: 0.6rem 1.2rem;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  z-index: 2000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+
+.toast-retry {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: white;
+  border-radius: 0.25rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.toast-retry:hover {
+  background: rgba(255, 255, 255, 0.25);
 }
 </style>
