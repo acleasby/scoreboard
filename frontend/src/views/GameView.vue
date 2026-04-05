@@ -127,6 +127,7 @@ const router = useRouter()
 const gameId = computed(() => route.params.id as string)
 
 const toastMessage = ref<string | null>(null)
+let toastTimer: ReturnType<typeof setTimeout> | null = null
 
 const {
   game,
@@ -148,11 +149,18 @@ const {
   refresh
 } = useGame(gameId.value, {
   onError: (msg: string) => {
+    if (toastTimer !== null) {
+      clearTimeout(toastTimer)
+      toastTimer = null
+    }
     toastMessage.value = msg
     // Score errors: queuePaused stays false — auto-dismiss after 3s
     // Settings queue errors: queuePaused becomes true — toast persists with Retry
     if (!queuePaused.value) {
-      setTimeout(() => { toastMessage.value = null }, 3000)
+      toastTimer = setTimeout(() => {
+        toastMessage.value = null
+        toastTimer = null
+      }, 3000)
     }
   }
 })
