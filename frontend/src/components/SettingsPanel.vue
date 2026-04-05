@@ -13,6 +13,7 @@
           type="text"
           placeholder="Team name"
           maxlength="30"
+          :disabled="props.disabled"
           @change="updateAwayTeam"
         />
         <div class="color-picker">
@@ -24,7 +25,8 @@
               class="color-btn"
               :class="{ selected: awayColor === color.value }"
               :style="{ backgroundColor: color.value }"
-              @click="awayColor = color.value; updateAwayTeam()"
+              :disabled="props.disabled"
+              @click="!props.disabled && (awayColor = color.value, updateAwayTeam())"
               :title="color.name"
             />
           </div>
@@ -38,6 +40,7 @@
           type="text"
           placeholder="Team name"
           maxlength="30"
+          :disabled="props.disabled"
           @change="updateHomeTeam"
         />
         <div class="color-picker">
@@ -49,7 +52,8 @@
               class="color-btn"
               :class="{ selected: homeColor === color.value }"
               :style="{ backgroundColor: color.value }"
-              @click="homeColor = color.value; updateHomeTeam()"
+              :disabled="props.disabled"
+              @click="!props.disabled && (homeColor = color.value, updateHomeTeam())"
               :title="color.name"
             />
           </div>
@@ -59,12 +63,12 @@
       <div class="settings-section" v-if="game.format !== 'none'">
         <h3>Period</h3>
         <div class="period-controls">
-          <select v-model.number="currentPeriod" @change="updatePeriod">
+          <select v-model.number="currentPeriod" :disabled="props.disabled" @change="updatePeriod">
             <option v-for="n in 10" :key="n" :value="n">
               {{ getPeriodLabel(n) }}
             </option>
           </select>
-          <button class="btn secondary" @click="$emit('advancePeriod')">
+          <button class="btn secondary" :disabled="props.disabled" @click="$emit('advancePeriod')">
             Next Period
           </button>
         </div>
@@ -75,6 +79,7 @@
         <button
           v-if="game.status === 'active'"
           class="btn danger"
+          :disabled="props.disabled"
           @click="$emit('finalize')"
         >
           Finalize Game
@@ -82,6 +87,7 @@
         <button
           v-else
           class="btn secondary"
+          :disabled="props.disabled"
           @click="$emit('reopen')"
         >
           Reopen Game
@@ -97,6 +103,7 @@ import type { Game, GameFormat } from '../types/game'
 
 const props = defineProps<{
   game: Game
+  disabled?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -293,5 +300,13 @@ function getPeriodLabel(n: number): string {
 
 .btn:hover {
   opacity: 0.9;
+}
+
+.btn:disabled,
+.color-btn:disabled,
+input:disabled,
+select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>
