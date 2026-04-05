@@ -25,6 +25,11 @@
         @click="$emit('increment')"
       >+</button>
     </div>
+
+    <div v-if="scoreUnsynced" class="unsynced-badge">
+      <span class="unsynced-dot"></span>
+      NOT SYNCED
+    </div>
   </div>
 </template>
 
@@ -36,6 +41,7 @@ defineProps<{
   isOwner: boolean
   isFinal: boolean
   showSettings?: boolean
+  scoreUnsynced?: boolean
 }>()
 
 defineEmits<{
@@ -122,5 +128,27 @@ defineEmits<{
 
 .score-btn:active {
   transform: scale(0.95);
+}
+
+.unsynced-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 1rem;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.9);
+  margin-top: 0.5rem;
+}
+
+.unsynced-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #FFD700;
+  flex-shrink: 0;
 }
 </style>
