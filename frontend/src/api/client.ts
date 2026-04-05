@@ -1,4 +1,4 @@
-import type { Game, CreateGameRequest, UpdateGameRequest, UpdateScoreRequest } from '../types/game'
+import type { Game, CreateGameRequest, UpdateGameRequest, UpdateScoreRequest, SetScoreRequest } from '../types/game'
 
 const API_BASE = '/api'
 
@@ -39,6 +39,15 @@ export async function updateGame(id: string, request: UpdateGameRequest): Promis
 }
 
 export async function updateScore(id: string, request: UpdateScoreRequest): Promise<Game> {
+  const response = await fetch(`${API_BASE}/games/${id}/score`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request)
+  })
+  return handleResponse<Game>(response)
+}
+
+export async function setScore(id: string, request: SetScoreRequest): Promise<Game> {
   const response = await fetch(`${API_BASE}/games/${id}/score`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

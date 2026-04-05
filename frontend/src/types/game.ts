@@ -35,3 +35,8 @@ export interface UpdateScoreRequest {
   team: 'home' | 'away'
   delta: 1 | -1
 }
+
+export interface SetScoreRequest {
+  team: 'home' | 'away'
+  score: number
+}
