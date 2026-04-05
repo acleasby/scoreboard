@@ -280,6 +280,59 @@ func TestListGames(t *testing.T) {
 	}
 }
 
+func TestUpdateScoreAbsolute(t *testing.T) {
+	store := game.NewStore()
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	home := game.Team{Name: "Home", Color: "#F00", Score: 0}
+	away := game.Team{Name: "Away", Color: "#00F", Score: 0}
+	created := store.Create(home, away, game.FormatHalves)
+
+	score := 7
+	body, _ := json.Marshal(map[string]interface{}{"team": "home", "score": score})
+	req := httptest.NewRequest("POST", "/api/games/"+created.ID+"/score", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var resp game.Game
+	json.NewDecoder(rec.Body).Decode(&resp)
+	if resp.HomeTeam.Score != 7 {
+		t.Errorf("expected home score 7, got %d", resp.HomeTeam.Score)
+	}
+}
+
+func TestUpdateScoreAbsoluteNegativeRejected(t *testing.T) {
+	store := game.NewStore()
+	broker := sse.NewBroker()
+	go broker.Run()
+	handler := NewHandler(store, broker)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	home := game.Team{Name: "Home", Color: "#F00", Score: 5}
+	away := game.Team{Name: "Away", Color: "#00F", Score: 0}
+	created := store.Create(home, away, game.FormatHalves)
+
+	score := -1
+	body, _ := json.Marshal(map[string]interface{}{"team": "home", "score": score})
+	req := httptest.NewRequest("POST", "/api/games/"+created.ID+"/score", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("expected 400, got %d", rec.Code)
+	}
+}
+
 func TestListGamesEmpty(t *testing.T) {
 	store := game.NewStore()
 	broker := sse.NewBroker()

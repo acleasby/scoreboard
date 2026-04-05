@@ -36,8 +36,9 @@ type UpdateGameRequest struct {
 }
 
 type UpdateScoreRequest struct {
-	Team  string `json:"team"`  // "home" or "away"
-	Delta int    `json:"delta"` // 1 or -1
+	Team  string `json:"team"`            // "home" or "away"
+	Delta int    `json:"delta"`           // 1 or -1
+	Score *int   `json:"score,omitempty"` // absolute score; if present, overrides delta
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
@@ -152,14 +153,30 @@ func (h *Handler) updateScore(w http.ResponseWriter, r *http.Request) {
 
 	switch req.Team {
 	case "home":
-		newScore := g.HomeTeam.Score + req.Delta
-		if newScore >= 0 {
-			g.HomeTeam.Score = newScore
+		if req.Score != nil {
+			if *req.Score < 0 {
+				writeError(w, http.StatusBadRequest, "score cannot be negative")
+				return
+			}
+			g.HomeTeam.Score = *req.Score
+		} else {
+			newScore := g.HomeTeam.Score + req.Delta
+			if newScore >= 0 {
+				g.HomeTeam.Score = newScore
+			}
 		}
 	case "away":
-		newScore := g.AwayTeam.Score + req.Delta
-		if newScore >= 0 {
-			g.AwayTeam.Score = newScore
+		if req.Score != nil {
+			if *req.Score < 0 {
+				writeError(w, http.StatusBadRequest, "score cannot be negative")
+				return
+			}
+			g.AwayTeam.Score = *req.Score
+		} else {
+			newScore := g.AwayTeam.Score + req.Delta
+			if newScore >= 0 {
+				g.AwayTeam.Score = newScore
+			}
 		}
 	default:
 		writeError(w, http.StatusBadRequest, "team must be 'home' or 'away'")
