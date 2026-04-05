@@ -156,6 +156,8 @@ const {
     toastMessage.value = msg
     // Score errors: queuePaused stays false — auto-dismiss after 3s
     // Settings queue errors: queuePaused becomes true — toast persists with Retry
+    // For settings errors, queuePaused is set to true before this callback fires,
+    // so this branch only runs for score errors (which never set queuePaused).
     if (!queuePaused.value) {
       toastTimer = setTimeout(() => {
         toastMessage.value = null

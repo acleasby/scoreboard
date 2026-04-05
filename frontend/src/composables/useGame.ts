@@ -39,6 +39,8 @@ export function useGame(gameId: string, options?: { onError?: (msg: string) => v
   const draining = ref(false)
   const queuePaused = ref(false)
 
+  // hasPending covers settings queue only — score sync pending state is surfaced
+  // via homeUnsynced/awayUnsynced (NOT SYNCED badge), not the status bar spinner.
   const hasPending = computed(() => settingsQueueLength.value > 0 || draining.value)
 
   let unsubscribe: (() => void) | null = null
