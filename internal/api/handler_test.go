@@ -331,6 +331,18 @@ func TestUpdateScoreAbsoluteNegativeRejected(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("expected 400, got %d", rec.Code)
 	}
+
+	// Verify the score was not mutated
+	req = httptest.NewRequest("GET", "/api/games/"+created.ID, nil)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	var resp game.Game
+	json.NewDecoder(rec.Body).Decode(&resp)
+
+	if resp.HomeTeam.Score != 5 {
+		t.Errorf("expected score to stay 5, got %d", resp.HomeTeam.Score)
+	}
 }
 
 func TestListGamesEmpty(t *testing.T) {
