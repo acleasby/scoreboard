@@ -116,7 +116,7 @@ export function useGame(gameId: string, options?: { onError?: (msg: string) => v
       }
     } catch (e) {
       if (e instanceof TypeError) {
-        // Network error — handleOnline will retry when back online
+        // Network error — pendingSync stays true; handleOnline will retry when back online
       } else {
         // Server error — roll back to last confirmed score
         if (game.value) {
@@ -225,9 +225,10 @@ export function useGame(gameId: string, options?: { onError?: (msg: string) => v
   function advancePeriod() {
     if (!game.value) return
     const prevPeriod = game.value.currentPeriod
-    game.value.currentPeriod = prevPeriod + 1
+    const nextPeriod = prevPeriod + 1
+    game.value.currentPeriod = nextPeriod
     enqueueSettingsOp(
-      () => apiUpdateGame(gameId, { currentPeriod: game.value!.currentPeriod }),
+      () => apiUpdateGame(gameId, { currentPeriod: nextPeriod }),
       () => { if (game.value) game.value.currentPeriod = prevPeriod }
     )
   }
